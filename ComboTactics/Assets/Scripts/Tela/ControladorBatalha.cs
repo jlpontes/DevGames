@@ -87,8 +87,8 @@ public class ControladorBatalha : MonoBehaviour
 
     enum Submenu { Principal, Habilidade, Trocar, Itens }
 
-    // altura da cabeca acima do pe, em unidades do mundo (sprite de 128 texels, PPU 96)
-    const float ALTURA_CABECA = 1.2f;
+    // altura da cabeca acima do pe, em unidades do mundo (sprite de 128 texels, PPU 96, escala 2)
+    const float ALTURA_CABECA = 2.2f;
     // antes do marcador partir: o clique que escolheu o golpe nao conta como reacao
     const float ESPERA_DA_BARRA = 0.35f;
 
@@ -113,6 +113,7 @@ public class ControladorBatalha : MonoBehaviour
     int rodadaDaArenaVista;    // para anunciar cada troca de arena uma vez so
     int ultimoAgindo = -1;               // para tocar o "sua vez" so quando a vez muda
     bool[] especialPronto = new bool[2]; // para tocar o som da barra cheia uma vez
+    EfeitosDeImpacto efeitos;            // tremor, pausa no impacto, faiscas e clarao
 
     void Start()
     {
@@ -181,6 +182,9 @@ public class ControladorBatalha : MonoBehaviour
         confirmacaoMenu.SetActive(false);
         painelResultado.SetActive(false);
         modeloTextoFlutuante.gameObject.SetActive(false);
+
+        efeitos = new GameObject("EfeitosDeImpacto").AddComponent<EfeitosDeImpacto>();
+        efeitos.Configurar(Camera.main, personagemJogador1.GetComponent<SpriteRenderer>().sharedMaterial, areaCanvas);
 
         textoArena = CriarTextoArena();
         if (batalha.ArenaAtual.HasValue)
@@ -360,9 +364,10 @@ public class ControladorBatalha : MonoBehaviour
             else
                 NaArena(defensor).LevarDano();
             TocadorAudio.Instancia.TocarEfeitos(CatalogoSons.SonsDoAcerto(resultado, dadosDefensor));
+            Impacto(atacante, defensor, dadosAtacante, ForcaDoGolpe(resultado.Golpe, resultado.Derrotou));
 
             // o numero nasce na altura da cabeca e sobe pouco, para nao entrar no painel de cima
-            StartCoroutine(Flutuar("-" + resultado.Dano, cabeca, 64, COR_DANO, 0f));
+            StartCoroutine(Flutuar("-" + resultado.Dano, cabeca, especial ? 80 : 64, COR_DANO, 0f, true));
             MostrarAviso(resultado.Saldo, cabeca);
             if (resultado.AplicouEfeito)
                 StartCoroutine(Flutuar(Efeitos.Nome(resultado.Efeito) + "!", cabeca + new Vector2(0, 110), 36, COR_EFEITO, 0.25f));
@@ -381,6 +386,11 @@ public class ControladorBatalha : MonoBehaviour
         if (!contra)
         {
             NaArena(defensor).Desviar(bloqueio);
+            if (bloqueio)
+                efeitos.Impacto(NaArena(defensor).Peito, NaArena(atacante).Frente, COR_DESVIO, Color.white,
+                    EfeitosDeImpacto.BLOQUEIO);
+            else
+                efeitos.Faiscas(NaArena(defensor).Peito, NaArena(atacante).Frente, Color.white, COR_DESVIO, 8);
             yield return new WaitForSeconds(0.55f);
             yield break;
         }
@@ -395,11 +405,28 @@ public class ControladorBatalha : MonoBehaviour
         else
             NaArena(atacante).LevarDano();
         TocadorAudio.Instancia.TocarEfeitos(CatalogoSons.SonsDoContraAtaque(resultado, dadosAtacante));
+        Impacto(defensor, atacante, dadosDefensor, ForcaDoGolpe(TipoGolpe.Basico, resultado.ContraDerrotou));
         Vector2 cabecaAtacante = Cabeca(atacante);
-        StartCoroutine(Flutuar("-" + resultado.DanoContra, cabecaAtacante, 64, COR_CONTRA, 0f));
+        StartCoroutine(Flutuar("-" + resultado.DanoContra, cabecaAtacante, 64, COR_CONTRA, 0f, true));
         MostrarAviso(resultado.SaldoContra, cabecaAtacante);
         AtualizarTela();
         yield return new WaitForSeconds(0.5f);
+    }
+
+    // tremor, pausa e faiscas na cor do elemento de quem bateu
+    void Impacto(int quemBateu, int quemApanhou, DadosPersonagem dadosDeQuemBateu, EfeitosDeImpacto.Forca forca)
+    {
+        EfeitosDeImpacto.CoresDoElemento(dadosDeQuemBateu.elemento, out Color principal, out Color brilho);
+        efeitos.Impacto(NaArena(quemApanhou).Peito, NaArena(quemBateu).Frente, principal, brilho, forca);
+    }
+
+    static EfeitosDeImpacto.Forca ForcaDoGolpe(TipoGolpe golpe, bool derrotou)
+    {
+        if (derrotou)
+            return EfeitosDeImpacto.NOCAUTE;
+        if (golpe == TipoGolpe.Especial)
+            return EfeitosDeImpacto.GOLPE_ESPECIAL;
+        return golpe == TipoGolpe.Tecnica ? EfeitosDeImpacto.GOLPE_TECNICA : EfeitosDeImpacto.GOLPE_BASICO;
     }
 
     void MostrarAviso(int saldo, Vector2 cabeca)
@@ -449,6 +476,8 @@ public class ControladorBatalha : MonoBehaviour
                 NaArena(d.Jogador).Derrotado();
             else
                 NaArena(d.Jogador).LevarDano();
+            efeitos.Impacto(NaArena(d.Jogador).Peito, -NaArena(d.Jogador).Frente, COR_EFEITO, COR_POCAO,
+                d.Derrotou ? EfeitosDeImpacto.NOCAUTE : EfeitosDeImpacto.EFEITO_DA_RODADA);
             TocadorAudio.Instancia.TocarEfeitos(
                 CatalogoSons.SonsDoEfeito(d, batalha.Equipes[d.Jogador].Lutadores[d.Indice].Dados));
             mostrou = true;
@@ -785,7 +814,7 @@ public class ControladorBatalha : MonoBehaviour
         if (!mostrar)
             return;
 
-        Vector3 cabeca = NaArena(JogadorAgindo()).transform.position + Vector3.up * (ALTURA_CABECA + 0.15f);
+        Vector3 cabeca = NaArena(JogadorAgindo()).transform.position + Vector3.up * (ALTURA_CABECA + 0.05f);
         float balanco = Mathf.Round(Mathf.Sin(Time.time * 5f) * 3f) * 3f; // passos de 1 texel
         indicadorVez.anchoredPosition = PontoNoCanvas(cabeca) + new Vector2(0, balanco);
     }
@@ -840,7 +869,8 @@ public class ControladorBatalha : MonoBehaviour
     }
 
     // numero ou aviso que sobe e some sobre o alvo
-    IEnumerator Flutuar(string texto, Vector2 inicio, float tamanho, Color cor, float atraso)
+    // impacto: o numero nasce grande e treme um instante antes de subir (dano)
+    IEnumerator Flutuar(string texto, Vector2 inicio, float tamanho, Color cor, float atraso, bool impacto = false)
     {
         if (atraso > 0f)
             yield return new WaitForSeconds(atraso);
@@ -856,6 +886,14 @@ public class ControladorBatalha : MonoBehaviour
         {
             float p = tempo / duracao;
             rt.anchoredPosition = inicio + new Vector2(0, Mathf.Round(p * 60f / 3f) * 3f);
+            if (impacto)
+            {
+                // 1,8x -> 1x nos primeiros 0,15 s, em degraus; e um tremor de 1 texel (3 unidades do canvas)
+                float escala = tempo < 0.15f ? 1.8f - Mathf.Floor(tempo / 0.15f * 4f) * 0.2f : 1f;
+                rt.localScale = new Vector3(escala, escala, 1f);
+                if (tempo < 0.2f)
+                    rt.anchoredPosition += new Vector2(Random.Range(-1, 2) * 3f, Random.Range(-1, 2) * 3f);
+            }
             t.color = new Color(cor.r, cor.g, cor.b, p < 0.6f ? 1f : 1f - (p - 0.6f) / 0.4f);
             yield return null;
         }
