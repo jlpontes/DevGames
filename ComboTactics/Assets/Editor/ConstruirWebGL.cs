@@ -35,15 +35,19 @@ public static class ConstruirWebGL
     {
         PlayerSettings.productName = "Combo Tactics";
 
-        // tela fixa 1280x720: a Pixel Perfect Camera (640x360) fica em escala inteira 2x
+        // tamanho inicial; o template ComboTactics redimensiona o canvas com a janela,
+        // sempre em 16:9, sem cortar as bordas nem deixar metade da pagina vazia
         PlayerSettings.defaultWebScreenWidth = 1280;
         PlayerSettings.defaultWebScreenHeight = 720;
+
+        // sem a tela "Made with Unity": o jogo abre direto no carregamento com o fundo do menu
+        PlayerSettings.SplashScreen.show = false;
 
         // o GitHub Pages nao envia o header Content-Encoding, entao o proprio
         // loader descompacta os arquivos (Decompression Fallback)
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
         PlayerSettings.WebGL.dataCaching = true;
-        PlayerSettings.WebGL.template = "APPLICATION:Default";
+        PlayerSettings.WebGL.template = "PROJECT:ComboTactics"; // Assets/WebGLTemplates/ComboTactics
     }
 }

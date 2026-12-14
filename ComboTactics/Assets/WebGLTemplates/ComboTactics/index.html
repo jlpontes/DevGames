@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <link rel="icon" href="TemplateData/fundo.png">
+    <style>
+      /* O jogo e 16:9. O canvas ocupa a maior area 16:9 que cabe na janela,
+         centralizado, com faixas escuras nas sobras: nada e cortado em janela
+         estreita (o contador de moedas continua visivel) e nada sobra em janela larga. */
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0d0b10;
+      }
+      div#jogo {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(100vw, calc(100vh * 16 / 9));
+        height: min(100vh, calc(100vw * 9 / 16));
+        width: min(100vw, calc(100dvh * 16 / 9));
+        height: min(100dvh, calc(100vw * 9 / 16));
+      }
+      canvas#unity-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #0d0b10;
+        outline: none;
+      }
+      /* tela de carregamento: o proprio fundo do menu, em pixel art, com uma barra no estilo do jogo */
+      div#carregando {
+        position: absolute;
+        inset: 0;
+        background: #0d0b10 url("TemplateData/fundo.png") center / cover no-repeat;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        transition: opacity 0.25s steps(4);
+      }
+      div#carregando.sumindo { opacity: 0; pointer-events: none; }
+      div#barra {
+        position: absolute;
+        left: 30%;
+        right: 30%;
+        bottom: 5%;
+        height: 2.2%;
+        min-height: 8px;
+        background: #2a2220;
+        border: 3px solid #0d0b10;
+        box-shadow: 0 0 0 3px #966c24, 0 0 0 6px #0d0b10;
+      }
+      div#preenchimento {
+        width: 0%;
+        height: 100%;
+        background: repeating-linear-gradient(90deg, #e8c870 0 12px, #d4a640 12px 24px);
+      }
+      div#aviso {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 9%;
+        text-align: center;
+        color: #f2e3bd;
+        font: bold 14px monospace;
+        text-shadow: 2px 2px 0 #0d0b10;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="jogo">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="carregando">
+        <div id="barra"><div id="preenchimento"></div></div>
+        <div id="aviso"></div>
+      </div>
+    </div>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var carregando = document.querySelector("#carregando");
+      var preenchimento = document.querySelector("#preenchimento");
+      var aviso = document.querySelector("#aviso");
+
+      function mostrarAviso(msg, tipo) {
+        // erros e avisos do Unity aparecem por cima da tela de carregamento
+        if (tipo === "error" || tipo === "warning") {
+          aviso.textContent = msg;
+          aviso.style.display = "block";
+        }
+        if (tipo === "error") console.error(msg); else console.warn(msg);
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+        workerUrl: buildUrl + "/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if MEMORY_FILENAME
+        memoryUrl: buildUrl + "/{{{ MEMORY_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: mostrarAviso,
+        // o canvas segue o tamanho da janela (CSS acima) e a resolucao interna acompanha
+        matchWebGLToCanvasSize: true,
+      };
+
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        var meta = document.createElement("meta");
+        meta.name = "viewport";
+        meta.content = "width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes";
+        document.getElementsByTagName("head")[0].appendChild(meta);
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      }
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progresso) {
+          // barra em degraus de 5%, como o resto da UI em pixel art
+          preenchimento.style.width = Math.floor(progresso * 20) * 5 + "%";
+        }).then(function () {
+          carregando.classList.add("sumindo");
+          setTimeout(function () { carregando.style.display = "none"; }, 300);
+          canvas.focus();
+        }).catch(function (mensagem) {
+          mostrarAviso(String(mensagem), "error");
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

@@ -18,7 +18,7 @@ Jogo feito para a disciplina de Desenvolvimento de Games da UNIFESP.
 
 ## Build WebGL
 
-O jogo roda no navegador, em 1280x720. O build sai em `ComboTactics/Builds/WebGL` (pasta fora do git).
+O jogo roda no navegador e se ajusta à janela (sempre em 16:9, com faixas escuras nas sobras). O template fica em `Assets/WebGLTemplates/ComboTactics`: ele abre direto numa tela de carregamento com o fundo do menu, sem o splash da Unity. O build sai em `ComboTactics/Builds/WebGL` (pasta fora do git).
 
 - **Pelo Editor**: menu *Combo Tactics > Build WebGL*.
 - **Pela linha de comando** (com o Editor fechado):
