@@ -10,7 +10,7 @@ usam o mesmo vocabulario das sheets: contorno escuro, luz de cima, sombra
 embaixo e textura salpicada.
 
 Composicao (combina com ControladorBatalha e a cena Batalha):
-- os lutadores pisam em y=284, x=112 (Jogador 1) e x=528 (Jogador 2);
+- os lutadores pisam em y=290, x=104 (Jogador 1) e x=536 (Jogador 2);
 - a faixa de cima (y < 72) fica sob os paineis dos jogadores;
 - o centro de cima (x 230..410, y < 70) fica sob o texto da rodada: nada claro ali;
 - sol e lua ficam no meio, abaixo do texto, entre os dois lutadores.
@@ -30,8 +30,8 @@ from pixel import (ALTURA, LARGURA, bandeira, contorno_de, cor, degrade, desloca
 
 SAIDA = os.path.join("Assets", "Sprites", "Arenas")
 HORIZONTE = 196
-PES = 284
-X_JOGADORES = (112, 528)
+PES = 290
+X_JOGADORES = (104, 536)
 CONTORNO = "#0d0b10"
 
 
