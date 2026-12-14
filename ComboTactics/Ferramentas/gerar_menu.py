@@ -9,6 +9,7 @@ antiga, que destoava dos personagens: agora o menu usa os proprios sprites do
 jogo, a fonte Pixelify Sans e a paleta de bronze do kit de UI.
 
 A faixa de baixo (54 texels, 15% da tela) fica livre para os botoes.
+O fundo vem de arte/gemini/menu_640.png quando existe (ver converter_gemini.py).
 """
 
 import math
@@ -29,6 +30,8 @@ FONTE = os.path.join("Assets", "UI", "Fontes", "PixelifySans.ttf")
 SHEETS = os.path.join("Assets", "Sprites", "Personagens")
 ICONES = os.path.join("Assets", "UI", "Sprites", "Icones")
 CHAO = 214
+Y_FUNDO = 272   # pes da fila de tras
+Y_FRENTE = 302  # pes da fila da frente
 
 # ordem na fila: os do fundo primeiro
 FUNDO = [("TanqueAgua", 150, False), ("MagoPlanta", 236, False), ("MagoAgua", 404, True), ("TanquePlanta", 490, True)]
@@ -166,19 +169,26 @@ def logo(base):
     return base
 
 
+FUNDO_GEMINI = os.path.join("..", "arte", "gemini", "menu_640.png")
+
+
 def main():
-    img = fundo()
+    # o fundo vem do Gemini (convertido por converter_gemini.py); sem ele, desenha o fundo por codigo
+    if os.path.exists(FUNDO_GEMINI):
+        img = np.array(Image.open(FUNDO_GEMINI).convert("RGB"))
+    else:
+        img = fundo()
     for nome, x, esp in FUNDO:
-        sombra(img, x, CHAO + 48, 26)
+        sombra(img, x, Y_FUNDO, 26)
     for nome, x, esp in FRENTE:
-        sombra(img, x, CHAO + 88, 30)
+        sombra(img, x, Y_FRENTE, 30)
     base = Image.fromarray(img, "RGB").convert("RGBA")
     # fila de tras, um pouco apagada pela distancia
     for nome, x, esp in FUNDO:
         q = escurecer(personagem(nome, esp), 0.28, "#3a2030")
-        base.alpha_composite(q, (x - 64, CHAO + 48 - 120))
+        base.alpha_composite(q, (x - 64, Y_FUNDO - 120))
     for nome, x, esp in FRENTE:
-        base.alpha_composite(personagem(nome, esp), (x - 64, CHAO + 88 - 120))
+        base.alpha_composite(personagem(nome, esp), (x - 64, Y_FRENTE - 120))
     base = logo(base)
     base.convert("RGB").save(SAIDA)
     print("ok", SAIDA)

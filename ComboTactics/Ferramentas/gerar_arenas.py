@@ -1,5 +1,8 @@
 """Gera os fundos das 4 arenas em pixel art, no estilo dos personagens.
 
+As arenas em uso hoje vem do Gemini (ver converter_gemini.py); este gerador fica
+como alternativa e para testar a composicao.
+
 Rodar a partir da pasta ComboTactics:
 
     python Ferramentas/gerar_arenas.py
